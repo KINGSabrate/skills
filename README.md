@@ -170,3 +170,41 @@ building your first LLM apps, plus a community of people building the same way.
 **→ [Join AI Builder Club](https://www.aibuilderclub.com/lp/loop-engineer?utm_source=github&utm_campaign=aibc-skills)**
 
 Built by [Jason Zhou](https://x.com/jasonzhou1993) (AI Jason).
+
+
+## Batch Processing
+
+For large data operations, use Spring Batch.
+
+### Example: Daily cleanup
+```java
+@Configuration
+public class CleanupJobConfig {
+    @Bean
+    public Job cleanupJob(JobBuilderFactory jbf, Step deleteOldStep) {
+        return jbf.get("daily-cleanup")
+            .start(deleteOldStep)
+            .build();
+    }
+
+    @Bean
+    public Step deleteOldStep(StepBuilderFactory sbf,
+                              ItemReader<Item> reader,
+                              ItemWriter<Item> writer) {
+        return sbf.get("delete-old")
+            .<Item, Item>chunk(100)
+            .reader(reader)
+            .writer(writer)
+            .build();
+    }
+}
+```
+
+### Trigger manually
+```java
+jobLauncher.run(cleanupJob, new JobParametersBuilder()
+    .addLong("timestamp", System.currentTimeMillis()).toJobParameters());
+```
+
+### Monitor
+`/actuator/batch-jobs` — job status, step progress, item counts.
